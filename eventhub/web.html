@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EventHub · Billetterie</title>
+<style>
+:root{color-scheme:light;--navy:#142740;--ink:#162943;--muted:#516278;--teal:#076f62;--line:#dce5ec}
+*{box-sizing:border-box}body{margin:0;background:#f3f7fa;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--navy);color:#fff;padding:16px max(5vw,20px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:25px;font-weight:800;letter-spacing:-.05em;color:#fff;text-decoration:none}.brand span{color:#75e7cb}
+nav{display:flex;gap:8px;flex-wrap:wrap}nav button{background:#243b56;color:white;border-color:#516785}
+main{max-width:1210px;padding:26px 28px 56px;margin:auto}
+.hero{background:#132842;color:white;padding:38px;border-radius:20px;border-left:8px solid #50c5aa;margin-bottom:22px}
+.hero p{color:#ccdded;margin:8px 0 0}.hero h1{font-size:clamp(28px,5vw,51px);margin:0;letter-spacing:-.045em}
+h2,h3{line-height:1.2;margin:0 0 .65em}p{margin:.5em 0}.muted{color:var(--muted)}
+button,input,select,textarea{font:inherit;border:1px solid #aebed0;border-radius:8px;padding:8px 12px}
+button{cursor:pointer;background:white;color:var(--ink);font-weight:650}button:disabled{cursor:default;opacity:.5}
+.primary{background:var(--teal);color:white;border-color:var(--teal)} input,select,textarea{background:white;color:var(--ink);width:100%}
+label{display:grid;gap:4px;color:var(--muted);font-size:.91rem;min-width:0}form{margin:0}
+.bar{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.bar label{flex:1;min-width:120px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:18px}
+.card,.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
+.card{border-top:5px solid #40b29a}.card .bar{margin-top:16px}.panel{margin:16px 0}
+.tag{display:inline-block;background:#e6f5f1;color:#075b50;border-radius:6px;padding:3px 8px;font-size:.86rem;font-weight:700;margin-bottom:12px}
+#notice{color:#075b50;font-weight:650;margin:8px 0;min-height:24px}#notice.error{color:#a22635}
+code,pre{font-size:.875rem;overflow-wrap:anywhere}pre{white-space:pre-wrap;margin:0}
+table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{text-align:left;border-bottom:1px solid var(--line);padding:8px 6px}
+.table{overflow:auto}.numbers{font-size:29px;font-weight:800;color:var(--teal)}
+dialog{width:min(480px,92vw);border:1px solid var(--line);border-radius:14px;padding:24px;color:var(--ink)}
+dialog::backdrop{background:#14274099}dialog label{margin-bottom:10px}
+</style>
+<header><a class="brand" href="/">Event<span>Hub</span></a><nav id="nav"></nav></header>
+<main><div id="notice" aria-live="polite"></div><div id="view"></div></main>
+<dialog id="auth"><h2>Accéder à EventHub</h2><form id="authform">
+<label>Adresse e-mail<input name="email" type="email" autocomplete="username" required></label>
+<label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>
+<div class="bar"><button class="primary" value="login">Connexion</button><button value="register">Inscription</button><button type="button" id="close">Fermer</button></div>
+<p id="authstatus" role="status"></p></form></dialog>
+<script>
+const view=document.querySelector('#view'), notice=document.querySelector('#notice'), nav=document.querySelector('#nav'), auth=document.querySelector('#auth');
+let user=JSON.parse(sessionStorage.getItem('eh')||'null'), events=[], staffEvents=[], lastTrace='', traceView='';
+const esc=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=(x)=>new Intl.NumberFormat('fr-MA',{style:'currency',currency:'MAD'}).format(x/100);
+const date=(x)=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Casablanca'}).format(x*1000);
+const labels={HELD:'Réservée',PAYING:'Paiement en cours',CONFIRMED:'Confirmée',DECLINED:'Refusée',EXPIRED:'Expirée',REFUNDING:'Remboursement en cours',REFUNDED:'Remboursée',CANCELLED:'Annulée'};
+function status(msg='',error=false){notice.textContent=msg;notice.className=error?'error':'';}
+async function api(path,data,download=false){
+  const headers={}; if(user)headers.Authorization='Bearer '+user.token;
+  if(data!==undefined)headers['Content-Type']='application/json';
+  const r=await fetch(path,{method:data===undefined?'GET':'POST',headers,body:data===undefined?undefined:JSON.stringify(data)});
+  if(path==='/api/pay'||path==='/api/reserve')lastTrace=r.headers.get('X-Trace');
+  if(!r.ok)throw new Error((await r.json()).error);
+  return download?r.blob():r.json();
+}
+const post=(name,data={})=>api('/api/'+name,data);
+const task=(fn)=>Promise.resolve().then(fn).catch(e=>status(e.message,true));
+function navigation(){
+  nav.innerHTML='<button data-view="catalog">Catalogue</button>'+
+  (user?.role==='attendee'?'<button data-view="orders">Mes commandes</button>':'')+
+  (user&&user.role!=='attendee'?'<button data-view="staff">Gestion</button>':'')+
+  (user?'<button data-view="inbox">Notifications</button><button data-view="profile">Profil</button>':'')+
+  '<button data-view="observability">Observabilité</button>'+
+  (user?'<button data-view="logout">Déconnexion</button>':'<button data-view="login">Connexion</button>');
+}
+async function catalog(query=''){
+  events=await api('/api/events'+(query?'?'+query:''));
+  const filters=new URLSearchParams(query);
+  view.innerHTML='<section class="hero"><h1>Événements à découvrir</h1><p>Recherchez un événement et réservez vos places.</p></section>'+
+  '<form class="panel bar" id="filter">'+[['q','Mot-clé','search'],['city','Ville','text'],['category','Catégorie','text'],['date','Date','date']].map(([k,l,t])=>`<label>${l}<input name="${k}" type="${t}" value="${esc(filters.get(k)||'')}"></label>`).join('')+
+  '<button class="primary">Rechercher</button></form><div class="grid">'+events.map((e,i)=>`<article class="card"><div class="tag">${esc(e.category)}</div><h2>${esc(e.title)}</h2><p>${esc(e.city)} · ${esc(e.venue)}</p><p class="muted">${date(e.starts)}</p>
+  <form class="bar" data-reserve="${i}"><label>Billet<select name="type">${Object.entries(e.types).map(([k,v])=>`<option value="${esc(k)}">${esc(k)} · ${money(v.price)}</option>`).join('')}</select></label><label>Quantité<input name="qty" type="number" min="1" max="10" value="1" required></label><button class="primary">Réserver</button></form></article>`).join('')+'</div>'+
+  (events.length?'':'<p>Aucun résultat.</p>');
+}
+async function showOrders(){
+  const rows=await post('mine');
+  view.innerHTML='<h1>Mes commandes</h1><button data-view="orders">Actualiser</button>'+
+  rows.map((o,i)=>`<article class="panel"><span class="tag">${labels[o.status]}</span><h2>${esc(o.title)}</h2><p>${o.qty} × ${esc(o.type)} · ${money(o.amount)}</p>
+  ${o.status==='HELD'?`<p>Expiration le ${date(o.expires)}</p><form class="bar" data-pay="${o.id}"><label>Mode de simulation<select name="mode"><option value="ok">Accepté</option><option value="decline">Refusé</option><option value="timeout">Timeout fournisseur</option></select></label><button class="primary">Payer</button></form>`:''}
+  ${o.status==='CONFIRMED'?o.codes.map((code,j)=>`<p><code>${esc(code)}</code> <button data-download="${o.id}/${esc(code)}">Télécharger le billet ${j+1}</button></p>`).join(''):''}
+  ${['HELD','CONFIRMED'].includes(o.status)?`<button data-cancel="${o.id}">Annuler la commande</button>`:''}</article>`).join('')+(rows.length?'':'<p>Aucune commande enregistrée.</p>');
+}
+async function staff(){
+  staffEvents=await post('staff');
+  view.innerHTML='<h1>Gestion des événements</h1><div id="staffdetail"></div>'+
+  (user.role==='organizer'?'<section class="panel"><h2>Créer ou modifier un brouillon</h2><form id="eventform" class="bar"><input name="id" type="hidden"><label>Titre<input name="title" required></label><label>Lieu<input name="venue" required></label><label>Ville<input name="city" required></label><label>Catégorie<input name="category" required></label><label>Date et heure<input name="starts" type="datetime-local" required></label><label>Billets (JSON, prix en centimes)<textarea name="types" required>{"Standard":{"price":9000,"capacity":20}}</textarea></label><button class="primary">Enregistrer</button></form></section><section class="panel"><h2>Contrôle des billets</h2><form class="bar" id="checkform"><label>Code<input name="code" required></label><button class="primary">Valider</button></form></section>':
+  '<section class="panel"><h2>Administration</h2><form class="bar" id="blockform"><label>Adresse à bloquer<input name="email" type="email" required></label><button>Bloquer</button></form><p><button data-rebuild>Reconstruire la projection</button></p></section>')+
+  '<div class="grid">'+staffEvents.map((e,i)=>{
+    const actions=user.role==='organizer'?(e.status==='draft'?['submit','cancel']:['cancel']):({pending:['approve','remove'],published:['suspend','remove'],suspended:['resume','remove']}[e.status]||[]);
+    const translated={submit:'Soumettre',cancel:'Annuler',approve:'Approuver',remove:'Retirer',suspend:'Suspendre',resume:'Réactiver'};
+    return `<article class="card"><div class="tag">${({published:'Publié',draft:'Brouillon',pending:'En attente',cancelled:'Annulé',removed:'Retiré',suspended:'Suspendu'})[e.status]}</div><h2>${esc(e.title)}</h2><p>${esc(e.city)} · ${date(e.starts)}</p>
+    <button data-dashboard="${e.id}">Ventes</button> ${user.role==='organizer'&&e.status==='draft'?`<button data-edit="${i}">Modifier</button>`:''}
+    ${actions.filter(()=>!['cancelled','removed'].includes(e.status)).map(a=>`<button data-transition="${e.id}/${a}">${translated[a]}</button>`).join(' ')}</article>`;
+  }).join('')+'</div>';
+}
+async function observe(id=lastTrace){
+  const metrics=await api('/metrics');
+  const trace=id?await api('/trace?id='+encodeURIComponent(id)):[];
+  const names={booking:'Réservation',payment:'Saga de paiement'};
+  view.innerHTML='<section class="hero"><h1>Observabilité</h1><p>Indicateurs techniques et parcours distribué d’une commande.</p></section>'+
+  '<div class="grid">'+Object.entries(metrics).map(([k,v])=>`<section class="card"><h2>${names[k]}</h2><p class="numbers">${v.technical_success_pct??'—'} %</p><p>Succès technique · ${v.samples} mesures</p><p>Latence p95 · ${v.p95_ms??'—'} ms</p></section>`).join('')+'</div>'+
+  `<section class="panel"><h2>Trace distribuée</h2><form class="bar" id="traceform"><label>Identifiant de trace<input name="trace" value="${esc(id||'')}"></label><button class="primary">Afficher</button></form>
+  <div class="table"><table><thead><tr><th>Service</th><th>Opération</th><th>Statut</th><th>Durée</th><th>Span / parent</th></tr></thead><tbody>${trace.filter(s=>!['/ack','/next'].includes(s.operation)).map(s=>`<tr><td>${esc(s.service)}</td><td>${esc(s.operation)}</td><td>${s.status}</td><td>${s.ms} ms</td><td><code>${esc(s.span.slice(0,8))} / ${esc(s.parent?.slice(0,8)||'—')}</code></td></tr>`).join('')}</tbody></table></div></section>`;
+}
+const screens={catalog,orders:showOrders,staff,observability:()=>observe(traceView||lastTrace),
+  inbox:async()=>{const rows=await post('inbox');view.innerHTML='<h1>Notifications</h1>'+rows.map(m=>`<p class="panel">${esc(m.message)} · <code>${esc(m.order)}</code></p>`).join('');},
+  profile:async()=>{const me=await post('profile');view.innerHTML=`<h1>Mon profil</h1><p class="panel">${esc(me.email)} · ${esc(({attendee:'Participant',organizer:'Organisateur',admin:'Administrateur'})[me.role])}</p>`;},
+  login:()=>auth.showModal(),
+  logout:()=>{user=null;sessionStorage.removeItem('eh');navigation();return catalog();}
+};
+document.addEventListener('click',e=>task(async()=>{
+  const b=e.target.closest('button'); if(!b)return;
+  const d=b.dataset;
+  if(d.view){status();await screens[d.view]();}
+  if(d.cancel){await post('cancel',{id:d.cancel});status('Annulation enregistrée.');await showOrders();}
+  if(d.download){const [id,code]=d.download.split('/');const blob=await api('/api/download',{id,code},true);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='billet-eventhub.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+  if(d.dashboard){const r=await post('dashboard',{event:d.dashboard});const event=staffEvents.find(x=>x.id===d.dashboard);document.querySelector('#staffdetail').innerHTML=`<section class="panel"><h2>Ventes · ${esc(event.title)}</h2><p class="numbers">${r.sold} vendu(s) · ${r.remaining} disponible(s)</p><p>${r.held} réservé(s) · Revenu ${money(r.revenue)}</p></section>`;}
+  if(d.transition){const [id,action]=d.transition.split('/');const r=await post('transition',{id,action});status('Statut mis à jour.');await staff();}
+  if(d.edit!==undefined){const x=staffEvents[Number(d.edit)],f=document.querySelector('#eventform');for(const k of ['id','title','venue','city','category'])f.elements[k].value=x[k];f.elements.types.value=JSON.stringify(x.types);const t=new Date(x.starts*1000);t.setMinutes(t.getMinutes()-t.getTimezoneOffset());f.elements.starts.value=t.toISOString().slice(0,16);f.scrollIntoView();}
+  if(d.rebuild!==undefined){const r=await post('rebuild');status(`${r.events} événements rejoués. Projection ${r.equivalent?'identique':'reconstruite'}.`);}
+}));
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  task(async()=>{
+    const f=e.target,d=Object.fromEntries(new FormData(f));status();
+    if(f.id==='authform'){
+      const a=document.querySelector('#authstatus');a.textContent='';
+      try{if(e.submitter?.value==='register')await post('register',d);user=await post('login',d);sessionStorage.setItem('eh',JSON.stringify(user));auth.close();navigation();await catalog();}catch(err){a.textContent=err.message;}
+    }
+    if(f.id==='filter')await catalog(new URLSearchParams(d).toString());
+    if(f.dataset.reserve!==undefined){
+      if(!user){auth.showModal();return;}
+      const event=events[Number(f.dataset.reserve)];
+      await post('reserve',{event:event.id,type:d.type,qty:Number(d.qty),key:crypto.randomUUID()});
+      status('Places réservées pour 10 minutes au maximum.');await showOrders();
+    }
+    if(f.dataset.pay){const id=f.dataset.pay;await post('pay',{id,mode:d.mode});await showOrders();
+      const pending=new Set(['PAYING']);
+      for(let i=0;i<24;i++){await new Promise(r=>setTimeout(r,250));const o=await post('order',{id});
+        if(!pending.has(o.status)){status(labels[o.status]);if(document.querySelector('[data-cancel], [data-pay]')||view.firstElementChild?.textContent==='Mes commandes')await showOrders();break;}}
+    }
+    if(f.id==='eventform'){if(!d.id)delete d.id;d.starts=Math.floor(new Date(d.starts).getTime()/1000);d.types=JSON.parse(d.types);await post('save',d);status('Brouillon enregistré.');await staff();}
+    if(f.id==='checkform'){await post('checkin',d);status('Billet validé.');f.reset();}
+    if(f.id==='blockform'){await post('block',d);status('Compte bloqué.');f.reset();}
+    if(f.id==='traceform'){traceView=d.trace;await observe(traceView);}
+  });
+});
+document.querySelector('#close').onclick=()=>auth.close();
+navigation();
+const id=new URLSearchParams(location.search).get('trace');
+if(id){traceView=id;task(()=>observe(id));}else task(catalog);
+</script></html>

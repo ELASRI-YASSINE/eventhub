@@ -1,0 +1,28 @@
+digraph EventHub {
+graph [rankdir=TB,bgcolor="white",pad=.1,nodesep=.28,ranksep=.27];
+node [shape=box,style="rounded,filled",color="#CBDDE6",fillcolor="#EFF6F8",fontname="DejaVu Sans",fontsize=10,margin=".13,.09"];
+edge [color="#658497",arrowsize=.63,fontname="DejaVu Sans",fontsize=8.5];
+web [label="Navigateur"];
+gateway [label="Passerelle HTTP"];
+catalog [label="Catalogue\nÉvénements et modération"];
+orders [label="Commandes\nQuotas, billets, CQRS"];
+baas [label="Façades BaaS locales\nIdentité · objets · livraison"];
+broker [label="Broker durable",fillcolor="#DDF2EC"];
+saga [label="Saga"];
+payment [label="Paiement simulé"];
+fn [label="Fonction billets et notifications",fillcolor="#DDF2EC"];
+catdb [shape=cylinder,label="BD Catalogue"];
+orddb [shape=cylinder,label="BD Commandes\nJournal · Outbox · Projection"];
+web -> gateway;
+gateway -> {catalog orders baas};
+{rank=same; catalog orders baas}
+catalog -> catdb;
+orders -> orddb;
+orders -> catalog;
+orddb -> broker [label="relais",style=dashed];
+{rank=same; catdb orddb broker}
+broker -> {saga fn} [style=dashed];
+saga -> payment;
+saga -> orddb [constraint=false];
+fn -> baas [constraint=false];
+}

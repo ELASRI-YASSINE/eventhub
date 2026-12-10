@@ -1,0 +1,224 @@
+{
+  "metrics": {
+    "booking": {
+      "samples": 1,
+      "technical_success_pct": 100,
+      "p95_ms": 150.36
+    },
+    "payment": {
+      "samples": 1,
+      "technical_success_pct": 100,
+      "p95_ms": 413.8
+    }
+  },
+  "trace": "f5fe5a27fa98482ca278f3225b010b97",
+  "spans": [
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "ed7f281484324fc9975615979445403f",
+      "parent": "5a078782463d4ef8af075bf0ac396c52",
+      "service": "payment",
+      "operation": "/charge",
+      "status": 200,
+      "ms": 686.85
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "5a078782463d4ef8af075bf0ac396c52",
+      "parent": "484df7891c0d4a689a1822900e04e308",
+      "service": "saga",
+      "operation": "PaymentRequested",
+      "status": 200,
+      "ms": 413.8
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "b180c5738e78480d9605ce53a649657f",
+      "parent": "5a078782463d4ef8af075bf0ac396c52",
+      "service": "payment-client",
+      "operation": "/charge timeout ou indisponibilité",
+      "status": 503,
+      "ms": 250.65
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "af2b049bb4eb4599bcd9cc2d20f0dc01",
+      "parent": "9ef30c3bc53d4414b2e3e1e69a5af280",
+      "service": "function",
+      "operation": "Confirmed",
+      "status": 200,
+      "ms": 173.62
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "bcef8e15c05c44a9a13be13498833125",
+      "parent": null,
+      "service": "gateway",
+      "operation": "/api/pay",
+      "status": 200,
+      "ms": 151.94
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "3440c5943de24caab282566e26866074",
+      "parent": "bcef8e15c05c44a9a13be13498833125",
+      "service": "orders",
+      "operation": "/pay",
+      "status": 200,
+      "ms": 90.86
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "84309e83086842989096826ba46c31ac",
+      "parent": "3440c5943de24caab282566e26866074",
+      "service": "outbox",
+      "operation": "PaymentRequested",
+      "status": 200,
+      "ms": 85.56
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "698eb8b503514b749f91b5ef800e16f8",
+      "parent": "5a078782463d4ef8af075bf0ac396c52",
+      "service": "outbox",
+      "operation": "Confirmed",
+      "status": 200,
+      "ms": 77.24
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "5e33b69c9a1d43bf8668e8712cad43af",
+      "parent": "af2b049bb4eb4599bcd9cc2d20f0dc01",
+      "service": "baas",
+      "operation": "/objects",
+      "status": 200,
+      "ms": 62.94
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "9a03d3b194ed40f7bf0b4e34ecb4d844",
+      "parent": "c73cc71a321d4f2a8f845a8cf6ceec6f",
+      "service": "broker",
+      "operation": "/ack",
+      "status": 200,
+      "ms": 43.91
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "c73cc71a321d4f2a8f845a8cf6ceec6f",
+      "parent": "9ef30c3bc53d4414b2e3e1e69a5af280",
+      "service": "saga",
+      "operation": "Confirmed",
+      "status": 200,
+      "ms": 33.5
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "839bc6f2b75e4049a1db64c04616d079",
+      "parent": "e3425f398a9e4b1ab644d4422d03ad45",
+      "service": "broker",
+      "operation": "/ack",
+      "status": 200,
+      "ms": 33.27
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "484df7891c0d4a689a1822900e04e308",
+      "parent": "84309e83086842989096826ba46c31ac",
+      "service": "broker",
+      "operation": "/publish",
+      "status": 200,
+      "ms": 31.57
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "f1f7b4f2ffc24f2c98c838644c1818c9",
+      "parent": "af2b049bb4eb4599bcd9cc2d20f0dc01",
+      "service": "baas",
+      "operation": "/deliver",
+      "status": 200,
+      "ms": 31.05
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "78f8aa21e00b47808d0ea4e4304793b7",
+      "parent": "af2b049bb4eb4599bcd9cc2d20f0dc01",
+      "service": "broker",
+      "operation": "/ack",
+      "status": 200,
+      "ms": 29.24
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "ac8bee2723214d818050c4e5f86b9560",
+      "parent": "5a078782463d4ef8af075bf0ac396c52",
+      "service": "broker",
+      "operation": "/ack",
+      "status": 200,
+      "ms": 22.81
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "9ef30c3bc53d4414b2e3e1e69a5af280",
+      "parent": "698eb8b503514b749f91b5ef800e16f8",
+      "service": "broker",
+      "operation": "/publish",
+      "status": 200,
+      "ms": 13.97
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "559280df2daa4b439d6604ea522b1f76",
+      "parent": "5a078782463d4ef8af075bf0ac396c52",
+      "service": "payment",
+      "operation": "/charge",
+      "status": 200,
+      "ms": 0.73
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "5de96ec272c945118e66a834380bf3cd",
+      "parent": "bcef8e15c05c44a9a13be13498833125",
+      "service": "baas",
+      "operation": "/verify",
+      "status": 200,
+      "ms": 0.65
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "b05f52a274d241559632f889a1c7a18d",
+      "parent": "3440c5943de24caab282566e26866074",
+      "service": "catalog",
+      "operation": "/event/atlas-live",
+      "status": 200,
+      "ms": 0.46
+    },
+    {
+      "trace": "f5fe5a27fa98482ca278f3225b010b97",
+      "span": "e3425f398a9e4b1ab644d4422d03ad45",
+      "parent": "484df7891c0d4a689a1822900e04e308",
+      "service": "function",
+      "operation": "PaymentRequested",
+      "status": 200,
+      "ms": 0
+    }
+  ],
+  "replay": {
+    "equivalent": true,
+    "events": 5,
+    "projection": {
+      "atlas-live": {
+        "held": 0,
+        "sold": 1,
+        "revenue": 16000,
+        "by_type": {
+          "Standard": {
+            "held": 0,
+            "sold": 1
+          }
+        }
+      }
+    }
+  },
+  "finalStatus": "REFUNDED"
+}

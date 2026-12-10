@@ -1,0 +1,12 @@
+test_legacy_and_refund_replay (tests.test_domain.JournalTest.test_legacy_and_refund_replay) ... ok
+test_refund_rule (tests.test_domain.JournalTest.test_refund_rule) ... ok
+test_unknown_version_rejected (tests.test_domain.JournalTest.test_unknown_version_rejected) ... ok
+test_concurrent_last_seat (tests.test_system.EventHubTest.test_concurrent_last_seat) ... ok
+test_decline_recovers_capacity (tests.test_system.EventHubTest.test_decline_recovers_capacity) ... ok
+test_moderation_and_auth_contract (tests.test_system.EventHubTest.test_moderation_and_auth_contract) ... ok
+test_timeout_checkin_trace_replay_and_forced_refund (tests.test_system.EventHubTest.test_timeout_checkin_trace_replay_and_forced_refund) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 7.069s
+
+OK

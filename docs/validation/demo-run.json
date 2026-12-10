@@ -1,0 +1,44 @@
+{
+  "order": "f18892c69d2a377f1123bd5005038ca0",
+  "booking_trace": "d32dfef228c241328f2fdcd863398cc7",
+  "payment_trace": "69022ea7ed294c1b8852ff34bc284d99",
+  "services": [
+    "baas",
+    "broker",
+    "catalog",
+    "function",
+    "gateway",
+    "orders",
+    "outbox",
+    "payment",
+    "payment-client",
+    "saga"
+  ],
+  "dashboard_before_refund": {
+    "held": 0,
+    "sold": 1,
+    "revenue": 16000,
+    "by_type": {
+      "Standard": {
+        "held": 0,
+        "sold": 1
+      }
+    },
+    "remaining": 15
+  },
+  "replay_events": 4,
+  "replay_equivalent": true,
+  "final_status": "REFUNDED",
+  "metrics": {
+    "booking": {
+      "samples": 1,
+      "technical_success_pct": 100.0,
+      "p95_ms": 105.01
+    },
+    "payment": {
+      "samples": 1,
+      "technical_success_pct": 100.0,
+      "p95_ms": 394.35
+    }
+  }
+}

@@ -10,6 +10,8 @@ Python **3.10 ou supérieur**, aucune dépendance externe pour l'application. De
 python3 -m eventhub.server
 ```
 
+Depuis le sous-dossier `eventhub/`, la commande `python3 server.py` lance la même application et utilise le dossier de données à la racine du projet.
+
 Ouvrir <http://127.0.0.1:8080>. Le port principal et les cinq suivants doivent être libres. Arrêt avec Ctrl+C. Au redémarrage, les données de `.data/` sont conservées. Pour une seconde démonstration ou une salle de soutenance, utiliser un dossier neuf, par exemple `EVENTHUB_DATA=.soutenance python3 -m eventhub.server`. Voir `.env.example` pour les variables à exporter. Les comptes de démonstration sont publics et leur création peut être désactivée avec `EVENTHUB_SEED=0`.
 
 | Compte | Rôle |

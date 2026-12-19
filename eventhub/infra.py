@@ -51,7 +51,6 @@ def span(service, operation, started, status, trace=None, parent=None, identity=
                 ms=round((time.perf_counter()-started)*1000, 2))
     with db("telemetry", True) as conn:
         conn.execute("INSERT INTO spans VALUES (?)", (jsonstr(item),))
-    print(jsonstr(item), flush=True)
 
 
 def call(service, path, data=None, timeout=3):

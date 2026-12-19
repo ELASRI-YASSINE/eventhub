@@ -8,6 +8,11 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+# Direct execution needs the project root to load the package and its workers.
+if __name__ == "__main__" and not __package__:
+    os.chdir(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+    os.execv(sys.executable, [sys.executable, "-m", "eventhub.server", *sys.argv[1:]])
+
 from . import baas, broker, catalog, functions, gateway, orders, payment
 from .infra import BASE, PORTS, Problem, SPAN, TRACE, call, db, jsonstr, span, uid
 

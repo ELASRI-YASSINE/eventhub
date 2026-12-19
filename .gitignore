@@ -1,3 +1,23 @@
-.data/
+# Python
 __pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Configuration locale
 .env
+.env.*
+!.env.example
+
+# Données et journaux d’exécution
+.data/
+/.soutenance/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite-journal
+*.log
+!/docs/validation/tests.log

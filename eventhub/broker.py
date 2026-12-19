@@ -14,7 +14,7 @@ def route(path,data):
             row=c.execute("""SELECT seq,body FROM queue WHERE seq >
                 COALESCE((SELECT seq FROM cursors WHERE name=?),0) ORDER BY seq LIMIT 1""",(data["name"],)).fetchone()
         return {"item":dict(seq=row[0],event=json.loads(row[1])) if row else None}
-    if path=="/ack":
+    if path=="/ack": 
         with db("broker",True) as c:
             c.execute("""INSERT INTO cursors VALUES (?,?) ON CONFLICT(name)
                        DO UPDATE SET seq=max(cursors.seq,excluded.seq)""",(data["name"],data["seq"]))
